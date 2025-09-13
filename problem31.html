@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Health & Fitness Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background:#f5f8ff; }
+    h1 { text-align:center; color:#28a745; }
+    .container { display:flex; gap:20px; flex-wrap: wrap; }
+    .panel { flex:1; min-width:300px; background:#fff; padding:15px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+    label { display:block; margin:8px 0 4px; font-weight:600; }
+    input, button { padding:8px; width:100%; margin-bottom:10px; border-radius:6px; border:1px solid #ccc; }
+    button { background:#28a745; color:white; font-weight:600; cursor:pointer; }
+    button:hover { background:#1d8436; }
+    #alerts { color:red; font-weight:bold; margin-top:10px; }
+    canvas { margin-top:15px; }
+    ul { padding-left:20px; }
+  </style>
+</head>
+<body>
+
+<h1>🏃 Health & Fitness Tracker</h1>
+<div class="container">
+  <!-- Input Panel -->
+  <div class="panel">
+    <h3>Log Today’s Activity</h3>
+    <label>Steps</label>
+    <input id="steps" type="number" placeholder="e.g. 5000">
+    <label>Exercise Minutes</label>
+    <input id="exercise" type="number" placeholder="e.g. 30">
+    <label>Water Intake (Litres)</label>
+    <input id="water" type="number" step="0.1" placeholder="e.g. 2.5">
+    <button onclick="addLog()">Add Log</button>
+    <div id="alerts"></div>
+    <h4>Logs</h4>
+    <ul id="list"></ul>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="panel">
+    <h3>Progress Dashboard</h3>
+    <canvas id="lineChart"></canvas>
+    <canvas id="barChart"></canvas>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="panel">
+    <h3>AI Recommendations</h3>
+    <ul id="recommendations"></ul>
+  </div>
+</div>
+
+<script>
+  let logs = [];
+
+  function addLog() {
+    let steps = parseInt(document.getElementById("steps").value);
+    let exercise = parseInt(document.getElementById("exercise").value);
+    let water = parseFloat(document.getElementById("water").value);
+
+    if (isNaN(steps) || isNaN(exercise) || isNaN(water)) {
+      return alert("Please enter all fields!");
+    }
+
+    let today = new Date().toLocaleDateString();
+    logs.push({date:today, steps, exercise, water});
+    updateUI();
+
+    document.getElementById("steps").value="";
+    document.getElementById("exercise").value="";
+    document.getElementById("water").value="";
+  }
+
+  function updateUI() {
+    // Show logs
+    const list = document.getElementById("list");
+    list.innerHTML="";
+    logs.forEach(l=>{
+      let li=document.createElement("li");
+      li.textContent=${l.date}: 🏃 ${l.steps} steps, ⏱ ${l.exercise} min, 💧 ${l.water}L;
+      list.appendChild(li);
+    });
+
+    // Show alerts
+    let last = logs[logs.length-1];
+    let alerts="";
+    if (last) {
+      if (last.steps < 5000) alerts+="⚠ Try to walk more (min 5000 steps)\n";
+      if (last.exercise < 30) alerts+="⚠ Aim for at least 30 min exercise\n";
+      if (last.water < 2) alerts+="⚠ Drink at least 2L water\n";
+    }
+    document.getElementById("alerts").innerText=alerts;
+
+    drawCharts();
+    giveRecommendations();
+  }
+
+  function drawCharts() {
+    let dates = logs.map(l=>l.date);
+    let stepsData = logs.map(l=>l.steps);
+    let exerciseData = logs.map(l=>l.exercise);
+    let waterData = logs.map(l=>l.water);
+
+    if (window.lineChartObj) window.lineChartObj.destroy();
+    window.lineChartObj=new Chart(document.getElementById("lineChart"),{
+      type:"line",
+      data:{labels:dates, datasets:[
+        {label:"Steps", data:stepsData, borderColor:"#28a745", fill:false},
+        {label:"Exercise (min)", data:exerciseData, borderColor:"#007bff", fill:false}
+      ]}
+    });
+
+    if (window.barChartObj) window.barChartObj.destroy();
+    window.barChartObj=new Chart(document.getElementById("barChart"),{
+      type:"bar",
+      data:{labels:dates, datasets:[
+        {label:"Water Intake (L)", data:waterData, backgroundColor:"#00c3ff"}
+      ]}
+    });
+  }
+
+  function giveRecommendations() {
+    let recList=document.getElementById("recommendations");
+    recList.innerHTML="";
+    if (logs.length===0) return;
+
+    let avgSteps = logs.reduce((a,b)=>a+b.steps,0)/logs.length;
+    let avgExercise = logs.reduce((a,b)=>a+b.exercise,0)/logs.length;
+    let avgWater = logs.reduce((a,b)=>a+b.water,0)/logs.length;
+
+    let recs=[];
+    if (avgSteps<7000) recs.push("🚶 Try to walk at least 7000 steps daily.");
+    else recs.push("✅ Great job on walking!");
+
+    if (avgExercise<30) recs.push("🏋 Increase your exercise to 30 min/day.");
+    else recs.push("✅ Exercise routine looks good!");
+
+    if (avgWater<2) recs.push("💧 Drink more water (2L+ per day).");
+    else recs.push("✅ Good hydration level!");
+
+    recs.forEach(r=>{
+      let li=document.createElement("li");
+      li.textContent=r;
+      recList.appendChild(li);
+    });
+  }
+</script>
+</body>
